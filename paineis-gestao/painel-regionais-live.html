@@ -1,0 +1,1033 @@
+<!doctype html>
+
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Migração de Serviços das Regionais (Live)</title>
+
+    <style>
+      :root {
+        --bg: oklch(97% 0.005 250);
+
+        --surface: oklch(100% 0.003 250);
+
+        --text: oklch(18% 0.01 250);
+
+        --text-secondary: oklch(45% 0.01 250);
+
+        --text-muted: oklch(60% 0.008 250);
+
+        --border: oklch(90% 0.008 250);
+
+        --done: oklch(55% 0.18 155);
+
+        --done-bg: oklch(92% 0.05 155);
+
+        --progress: oklch(62% 0.16 70);
+
+        --progress-bg: oklch(93% 0.05 70);
+
+        --blocked: oklch(55% 0.2 25);
+
+        --blocked-bg: oklch(92% 0.06 25);
+
+        --nodata: oklch(75% 0.01 250);
+
+        --nodata-bg: oklch(95% 0.005 250);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+
+        background: var(--bg);
+
+        color: var(--text);
+
+        line-height: 1.5;
+
+        padding: 32px 24px;
+
+        font-optical-sizing: auto;
+      }
+
+      .header {
+        max-width: 1200px;
+
+        margin: 0 auto 32px;
+
+        display: flex;
+
+        justify-content: space-between;
+
+        align-items: flex-start;
+
+        flex-wrap: wrap;
+
+        gap: 12px;
+      }
+
+      .header-left h1 {
+        font-size: 1.75rem;
+
+        font-weight: 700;
+
+        letter-spacing: -0.02em;
+
+        text-wrap: balance;
+
+        margin-bottom: 4px;
+      }
+
+      .header-left p {
+        color: var(--text-secondary);
+
+        font-size: 0.875rem;
+      }
+
+      .header-right {
+        display: flex;
+
+        align-items: center;
+
+        gap: 8px;
+      }
+
+      .btn {
+        font-size: 0.75rem;
+
+        font-weight: 500;
+
+        padding: 6px 12px;
+
+        border-radius: 6px;
+
+        border: 1px solid var(--border);
+
+        background: var(--surface);
+
+        color: var(--text-secondary);
+
+        cursor: pointer;
+
+        transition:
+          background 0.15s,
+          border-color 0.15s;
+      }
+
+      .btn:hover {
+        border-color: oklch(70% 0.01 250);
+        background: oklch(96% 0.003 250);
+      }
+
+      .btn.primary {
+        background: oklch(50% 0.2 260);
+        color: white;
+        border-color: transparent;
+      }
+
+      .btn.primary:hover {
+        background: oklch(45% 0.2 260);
+      }
+
+      .status-dot {
+        width: 8px;
+
+        height: 8px;
+
+        border-radius: 50%;
+
+        background: var(--done);
+
+        animation: pulse 2s infinite;
+      }
+
+      .status-dot.error {
+        background: var(--blocked);
+        animation: none;
+      }
+
+      .status-dot.loading {
+        background: var(--progress);
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      .config-panel {
+        max-width: 1200px;
+
+        margin: 0 auto 32px;
+
+        background: var(--surface);
+
+        border: 1px solid var(--border);
+
+        border-radius: 10px;
+
+        padding: 20px 24px;
+      }
+
+      .config-panel h3 {
+        font-size: 0.875rem;
+
+        font-weight: 600;
+
+        margin-bottom: 8px;
+      }
+
+      .config-panel p {
+        font-size: 0.75rem;
+
+        color: var(--text-muted);
+
+        margin-bottom: 12px;
+      }
+
+      .config-row {
+        display: flex;
+
+        gap: 8px;
+      }
+
+      .config-row input {
+        flex: 1;
+
+        padding: 8px 12px;
+
+        border: 1px solid var(--border);
+
+        border-radius: 6px;
+
+        font-size: 0.8rem;
+
+        font-family: monospace;
+
+        background: var(--bg);
+
+        color: var(--text);
+      }
+
+      .config-row input:focus {
+        outline: 2px solid oklch(50% 0.2 260);
+        outline-offset: 1px;
+      }
+
+      .summary {
+        max-width: 1200px;
+
+        margin: 0 auto 40px;
+
+        display: grid;
+
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+
+        gap: 12px;
+      }
+
+      .summary-item {
+        background: var(--surface);
+
+        border: 1px solid var(--border);
+
+        border-radius: 10px;
+
+        padding: 16px 20px;
+
+        display: flex;
+
+        flex-direction: column;
+
+        gap: 2px;
+      }
+
+      .summary-item .count {
+        font-size: 2rem;
+
+        font-weight: 700;
+
+        font-feature-settings: "tnum";
+
+        line-height: 1.1;
+      }
+
+      .summary-item .label {
+        font-size: 0.8rem;
+
+        color: var(--text-secondary);
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.06em;
+
+        font-weight: 500;
+      }
+
+      .summary-item.done .count {
+        color: var(--done);
+      }
+
+      .summary-item.progress .count {
+        color: var(--progress);
+      }
+
+      .summary-item.blocked .count {
+        color: var(--blocked);
+      }
+
+      .progress-bar-container {
+        max-width: 1200px;
+
+        margin: 0 auto 40px;
+
+        background: var(--surface);
+
+        border: 1px solid var(--border);
+
+        border-radius: 10px;
+
+        padding: 20px 24px;
+      }
+
+      .progress-bar-header {
+        display: flex;
+
+        justify-content: space-between;
+
+        align-items: baseline;
+
+        margin-bottom: 12px;
+      }
+
+      .progress-bar-header h2 {
+        font-size: 0.875rem;
+
+        font-weight: 600;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.04em;
+
+        color: var(--text-secondary);
+      }
+
+      .progress-bar-header span {
+        font-size: 0.8rem;
+
+        color: var(--text-muted);
+      }
+
+      .progress-bar {
+        height: 10px;
+
+        border-radius: 5px;
+
+        background: oklch(92% 0.005 250);
+
+        overflow: hidden;
+
+        display: flex;
+      }
+
+      .progress-bar .seg-done {
+        background: var(--done);
+
+        transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .progress-bar .seg-progress {
+        background: var(--progress);
+
+        transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .progress-bar .seg-blocked {
+        background: oklch(80% 0.04 25);
+
+        transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .map-section {
+        max-width: 1200px;
+
+        margin: 0 auto 40px;
+      }
+
+      .map-section h2 {
+        font-size: 1rem;
+
+        font-weight: 600;
+
+        margin-bottom: 16px;
+
+        color: var(--text-secondary);
+      }
+
+      .region-group {
+        margin-bottom: 24px;
+      }
+
+      .region-group h3 {
+        font-size: 0.75rem;
+
+        font-weight: 600;
+
+        text-transform: uppercase;
+
+        letter-spacing: 0.08em;
+
+        color: var(--text-muted);
+
+        margin-bottom: 8px;
+
+        padding-left: 2px;
+      }
+
+      .states-grid {
+        display: grid;
+
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+
+        gap: 8px;
+      }
+
+      .state-card {
+        background: var(--surface);
+
+        border: 1px solid var(--border);
+
+        border-radius: 8px;
+
+        padding: 12px 14px;
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 10px;
+
+        transition:
+          transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.15s ease;
+
+        cursor: default;
+      }
+
+      .state-card:hover {
+        transform: translateY(-1px);
+
+        box-shadow: 0 4px 12px oklch(0% 0 0 / 0.06);
+      }
+
+      .state-dot {
+        width: 10px;
+
+        height: 10px;
+
+        border-radius: 50%;
+
+        flex-shrink: 0;
+      }
+
+      .state-card.done .state-dot {
+        background: var(--done);
+        box-shadow: 0 0 0 3px var(--done-bg);
+      }
+
+      .state-card.progress .state-dot {
+        background: var(--progress);
+        box-shadow: 0 0 0 3px var(--progress-bg);
+      }
+
+      .state-card.blocked .state-dot {
+        background: var(--blocked);
+        box-shadow: 0 0 0 3px var(--blocked-bg);
+      }
+
+      .state-card.nodata .state-dot {
+        background: var(--nodata);
+        box-shadow: 0 0 0 3px var(--nodata-bg);
+      }
+
+      .state-card .state-info {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
+      .state-card .state-abbr {
+        font-weight: 700;
+        font-size: 0.9rem;
+        line-height: 1.2;
+      }
+
+      .state-card .state-status {
+        font-size: 0.7rem;
+
+        color: var(--text-muted);
+
+        white-space: nowrap;
+
+        overflow: hidden;
+
+        text-overflow: ellipsis;
+      }
+
+      .state-card.done .state-status {
+        color: var(--done);
+      }
+
+      .state-card.progress .state-status {
+        color: var(--progress);
+      }
+
+      .state-card.blocked .state-status {
+        color: var(--blocked);
+      }
+
+      .blockers-section {
+        max-width: 1200px;
+
+        margin: 0 auto 40px;
+      }
+
+      .blockers-section h2 {
+        font-size: 1rem;
+
+        font-weight: 600;
+
+        margin-bottom: 16px;
+
+        color: var(--text-secondary);
+      }
+
+      .blocker-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .blocker-item {
+        background: var(--surface);
+
+        border: 1px solid var(--border);
+
+        border-radius: 8px;
+
+        padding: 14px 18px;
+
+        display: grid;
+
+        grid-template-columns: auto 1fr auto;
+
+        gap: 12px;
+
+        align-items: center;
+      }
+
+      .blocker-item .bl-state {
+        font-weight: 700;
+        font-size: 0.9rem;
+        min-width: 28px;
+      }
+
+      .blocker-item .bl-desc {
+        font-size: 0.8rem;
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+
+      .blocker-item .bl-days {
+        font-size: 0.75rem;
+
+        font-weight: 600;
+
+        color: var(--blocked);
+
+        background: var(--blocked-bg);
+
+        padding: 3px 8px;
+
+        border-radius: 4px;
+
+        white-space: nowrap;
+
+        font-feature-settings: "tnum";
+      }
+
+      .legend {
+        max-width: 1200px;
+
+        margin: 0 auto;
+
+        display: flex;
+
+        gap: 20px;
+
+        flex-wrap: wrap;
+
+        padding-top: 16px;
+
+        border-top: 1px solid var(--border);
+      }
+
+      .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+      }
+
+      .legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      .legend-dot.done {
+        background: var(--done);
+      }
+
+      .legend-dot.progress {
+        background: var(--progress);
+      }
+
+      .legend-dot.blocked {
+        background: var(--blocked);
+      }
+
+      .legend-dot.nodata {
+        background: var(--nodata);
+      }
+
+      .timestamp {
+        max-width: 1200px;
+
+        margin: 24px auto 0;
+
+        font-size: 0.7rem;
+
+        color: var(--text-muted);
+
+        text-align: right;
+      }
+
+      .empty-state {
+        max-width: 1200px;
+
+        margin: 60px auto;
+
+        text-align: center;
+
+        color: var(--text-muted);
+
+        font-size: 0.9rem;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      @media (max-width: 640px) {
+        body {
+          padding: 20px 16px;
+        }
+
+        .header-left h1 {
+          font-size: 1.4rem;
+        }
+
+        .states-grid {
+          grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        }
+
+        .blocker-item {
+          grid-template-columns: auto 1fr;
+        }
+
+        .blocker-item .bl-days {
+          grid-column: 2;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="header">
+      <div class="header-left">
+        <h1>Migração de Serviços das Regionais</h1>
+
+        <p>
+          Absorção centralizada de Wi-Fi, Firewalls, Switches e Monitoramento
+        </p>
+      </div>
+
+      <div class="header-right">
+        <span class="status-dot loading" id="statusDot"></span>
+
+        <button class="btn" onclick="toggleConfig()">⚙ Config</button>
+
+        <button class="btn primary" onclick="fetchData()">↻ Atualizar</button>
+      </div>
+    </div>
+
+    <div id="dashboard" class="hidden">
+      <div class="summary" id="summarySection"></div>
+
+      <div class="progress-bar-container">
+        <div class="progress-bar-header">
+          <h2>Progresso Geral</h2>
+
+          <span id="progressLabel"></span>
+        </div>
+
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+
+      <div class="map-section">
+        <h2>Status por Regional</h2>
+
+        <div id="regionsContainer"></div>
+      </div>
+
+      <div class="blockers-section" id="blockersSection">
+        <h2>Bloqueios Críticos (parados 14+ dias)</h2>
+
+        <div class="blocker-list" id="blockerList"></div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <span class="legend-dot done"></span> Concluído
+        </div>
+
+        <div class="legend-item">
+          <span class="legend-dot progress"></span> Em andamento
+        </div>
+
+        <div class="legend-item">
+          <span class="legend-dot blocked"></span> Pendente / Bloqueado
+        </div>
+
+        <div class="legend-item">
+          <span class="legend-dot nodata"></span> Sem atualização
+        </div>
+      </div>
+
+      <div class="timestamp" id="timestamp"></div>
+    </div>
+
+    <div class="empty-state" id="emptyState">
+      Configure seu API Token acima para carregar os dados em tempo real.
+    </div>
+
+    <script>
+      // ─── CONFIG ──────────────────────────────────────────────
+
+      const PARENT_TASK_ID = "86ad4wqgq";
+
+      const LIST_ID = "4026004107031831334";
+
+      const API_BASE = "https://api.clickup.com/api/v2";
+
+      // Status mapping: ClickUp status -> visual category
+
+      const STATUS_MAP = {
+        concluído: "done",
+
+        finalizado: "done",
+
+        closed: "done",
+
+        "em andamento": "progress",
+
+        execução: "progress",
+
+        pendente: "blocked",
+
+        sobrestado: "blocked",
+
+        "tarefa pendente": "blocked",
+
+        aberto: "blocked",
+
+        proposto: "nodata",
+
+        "não iniciado": "nodata",
+      };
+
+      // Region groupings
+
+      const REGIONS = {
+        Norte: ["AC", "AM", "AP", "PA", "RO", "RR", "TO"],
+
+        Nordeste: ["AL", "BA", "CE", "MA", "PB", "PE", "PI", "RN", "SE"],
+
+        "Centro-Oeste": ["DF", "GO", "MS", "MT"],
+
+        Sudeste: ["ES", "MG", "RJ", "SP"],
+
+        Sul: ["PR", "RS", "SC"],
+      };
+
+      // ─── STATE ───────────────────────────────────────────────
+
+      let token = localStorage.getItem("clickup_token") || "";
+
+      // ─── INIT ────────────────────────────────────────────────
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const input = document.getElementById("apiToken");
+
+        input.value = token;
+
+        if (token) {
+          document.getElementById("configPanel").classList.add("hidden");
+
+          fetchData();
+        }
+      });
+
+      function toggleConfig() {
+        document.getElementById("configPanel").classList.toggle("hidden");
+      }
+
+      function saveToken() {
+        token = document.getElementById("apiToken").value.trim();
+
+        localStorage.setItem("clickup_token", token);
+
+        document.getElementById("configPanel").classList.add("hidden");
+
+        if (token) fetchData();
+      }
+
+      // ─── FETCH ───────────────────────────────────────────────
+
+      // Substitua a antiga fetchData() por esta versão otimizada para ler o arquivo local
+      async function fetchData() {
+        const dot = document.getElementById("statusDot");
+        dot.className = "status-dot loading";
+
+        try {
+          // Agora o painel lê o arquivo JSON gerado pelo Python na sua máquina
+          const resp = await fetch("./dados_regionais.json");
+
+          if (!resp.ok) {
+            throw new Error(
+              "Arquivo JSON não encontrado. Rode o Python primeiro!",
+            );
+          }
+
+          const subtasks = await resp.json();
+          renderDashboard(subtasks);
+
+          dot.className = "status-dot";
+        } catch (err) {
+          dot.className = "status-dot error";
+          console.error("Erro de leitura:", err);
+          document.getElementById("emptyState").textContent =
+            `Erro: ${err.message}`;
+          document.getElementById("emptyState").classList.remove("hidden");
+          document.getElementById("dashboard").classList.add("hidden");
+        }
+      }
+
+      // ─── RENDER ──────────────────────────────────────────────
+
+      function renderDashboard(tasks) {
+        document.getElementById("emptyState").classList.add("hidden");
+
+        document.getElementById("dashboard").classList.remove("hidden");
+
+        // Classify each task (subtask = state abbreviation)
+
+        const states = tasks
+          .map((t) => {
+            const name = (t.name || "").trim().toUpperCase();
+
+            const statusName = (
+              t.status?.status ||
+              t.status ||
+              ""
+            ).toLowerCase();
+
+            const category = STATUS_MAP[statusName] || "nodata";
+
+            const tags = (t.tags || []).map((tag) =>
+              (typeof tag === "string" ? tag : tag.name || "").toLowerCase(),
+            );
+
+            const hasImpedimento = tags.includes("impedimento");
+
+            const hasPendente = tags.includes("pendente");
+
+            // Override category if tagged impedimento
+
+            const finalCategory = hasImpedimento ? "blocked" : category;
+
+            // Calculate days since last status change
+
+            const updatedMs = t.date_updated
+              ? parseInt(t.date_updated)
+              : Date.now();
+
+            const daysSinceUpdate = Math.floor(
+              (Date.now() - updatedMs) / (1000 * 60 * 60 * 24),
+            );
+
+            return {
+              name,
+
+              status: statusName,
+
+              category: finalCategory,
+
+              daysSinceUpdate,
+
+              tags,
+
+              url: t.url || `https://app.clickup.com/t/${t.id}`,
+            };
+          })
+          .filter((s) => s.name.length <= 3); // Filter to only state abbreviations
+
+        // Count by category
+
+        const counts = { done: 0, progress: 0, blocked: 0, nodata: 0 };
+
+        states.forEach((s) => counts[s.category]++);
+
+        const total = states.length;
+
+        // Summary
+
+        document.getElementById("summarySection").innerHTML = `
+
+<div class="summary-item done"><span class="count">${counts.done}</span><span class="label">Concluído</span></div>
+
+<div class="summary-item progress"><span class="count">${counts.progress}</span><span class="label">Em andamento</span></div>
+
+<div class="summary-item blocked"><span class="count">${counts.blocked}</span><span class="label">Pendente / Bloqueado</span></div>
+
+<div class="summary-item" style="opacity:0.7"><span class="count" style="color:var(--nodata)">${counts.nodata}</span><span class="label">Sem atualização</span></div>
+
+`;
+
+        // Progress bar
+
+        document.getElementById("progressLabel").textContent =
+          `${total} regionais mapeadas`;
+
+        const pDone = total ? (counts.done / total) * 100 : 0;
+
+        const pProg = total ? (counts.progress / total) * 100 : 0;
+
+        const pBlocked = total
+          ? ((counts.blocked + counts.nodata) / total) * 100
+          : 0;
+
+        document.getElementById("progressBar").innerHTML = `
+
+<div class="seg-done" style="width:${pDone}%"></div>
+
+<div class="seg-progress" style="width:${pProg}%"></div>
+
+<div class="seg-blocked" style="width:${pBlocked}%"></div>
+
+`;
+
+        // Region map
+
+        const stateMap = {};
+
+        states.forEach((s) => (stateMap[s.name] = s));
+
+        let regionsHTML = "";
+
+        for (const [region, abbrs] of Object.entries(REGIONS)) {
+          const cards = abbrs
+            .map((abbr) => {
+              const s = stateMap[abbr];
+
+              if (!s)
+                return `<div class="state-card nodata"><span class="state-dot"></span><div class="state-info"><span class="state-abbr">${abbr}</span><span class="state-status">Sem dados</span></div></div>`;
+
+              const statusLabel =
+                s.category === "done"
+                  ? "Concluído"
+                  : s.category === "progress"
+                    ? "Em andamento"
+                    : s.category === "blocked"
+                      ? "Pendente"
+                      : "Sem atualização";
+
+              return `<a href="${s.url}" target="_blank" style="text-decoration:none;color:inherit"><div class="state-card ${s.category}"><span class="state-dot"></span><div class="state-info"><span class="state-abbr">${abbr}</span><span class="state-status">${statusLabel} (${s.daysSinceUpdate}d)</span></div></div></a>`;
+            })
+            .join("");
+
+          regionsHTML += `<div class="region-group"><h3>${region}</h3><div class="states-grid">${cards}</div></div>`;
+        }
+
+        document.getElementById("regionsContainer").innerHTML = regionsHTML;
+
+        // Blockers (14+ days without update, in blocked state)
+
+        const blockers = states
+
+          .filter((s) => s.category === "blocked" && s.daysSinceUpdate >= 14)
+
+          .sort((a, b) => b.daysSinceUpdate - a.daysSinceUpdate);
+
+        if (blockers.length > 0) {
+          document.getElementById("blockersSection").classList.remove("hidden");
+
+          document.getElementById("blockerList").innerHTML = blockers
+            .map(
+              (b) => `
+
+<div class="blocker-item">
+
+<span class="bl-state">${b.name}</span>
+
+<span class="bl-desc">Status: ${b.status}. Última atualização há ${b.daysSinceUpdate} dias.</span>
+
+<span class="bl-days">+${b.daysSinceUpdate} dias</span>
+
+</div>
+
+`,
+            )
+            .join("");
+        } else {
+          document.getElementById("blockersSection").classList.add("hidden");
+        }
+
+        // Timestamp
+
+        const now = new Date();
+
+        document.getElementById("timestamp").textContent =
+          `Atualizado em ${now.toLocaleDateString("pt-BR")} ${now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} (Brasília) · Dados ao vivo via API ClickUp`;
+      }
+    </script>
+  </body>
+</html>
